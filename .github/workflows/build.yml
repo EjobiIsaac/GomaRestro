@@ -1,4 +1,4 @@
-name: Build GomaRestro EXE to Release
+name: Build GomaRestro PRO EXE to Release
 
 on:
   push:
@@ -13,27 +13,51 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install PyInstaller
-        run: pip install pyinstaller
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyinstaller pywin32
 
-      - name: Build EXE
-        run: pyinstaller --onefile --windowed --name GomaRestro main.py
+      - name: Inject Build License Secret
+        env:
+          MASTER_SECRET: ${{ secrets.MASTER_SECRET }}
+        run: |
+          if (-not $env:MASTER_SECRET) {
+            Write-Error "MASTER_SECRET GitHub Action secret is not set!"
+            exit 1
+          }
+          Set-Content -Path "_secret.py" -Value "SECRET = `"$($env:MASTER_SECRET)`""
+
+      - name: Build Hardened EXE
+        run: |
+          pyinstaller --onefile --windowed --clean --name GomaRestro `
+            --hidden-import=database `
+            --hidden-import=printer `
+            --hidden-import=savvy_license `
+            --hidden-import=_secret `
+            --hidden-import=win32print `
+            --hidden-import=win32api `
+            main.py
 
       - name: Publish to Release (Permanent)
         uses: softprops/action-gh-release@v2
         with:
           files: dist/GomaRestro.exe
           body: |
-            🍽️ GomaRestro - Restaurant & Lounge System
-            ✅ Works on any Windows PC - No Python needed
-            ✅ Tables + Settings + Auto Backup + Activity Log
-            👨‍💼 For: Restaurants, Lounges, Bars in Uganda
+            🍽️ GomaRestro PRO — Commercial Restaurant, Bar & Lounge System
+            ✅ 100% Offline Windows Desktop EXE (No Python needed)
+            ✅ Open Lounge Tabs + Kitchen (KOT) & Bar (BOT) Split Printing
+            ✅ Tot/Shot Liquor Stock Deduction + Blind Shift Bar Audit
+            ✅ Manager-PIN Void Lock + Split Cash / MTN MoMo / Airtel Checkout
+            ✅ Hardware-Locked Activation (Savvy Soft Technologies)
           draft: false
           prerelease: false
+          
