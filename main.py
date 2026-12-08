@@ -107,7 +107,7 @@ class GomaRestroApp:
         )
         self.user_lbl.pack(side="right", padx=12)
 
-        self.nb = ttk.Notebook(self.root)
+                self.nb = ttk.Notebook(self.root)
         self.nb.pack(fill="both", expand=True, padx=8, pady=8)
 
         self.tab_floor = tk.Frame(self.nb, bg="#f1f5f9")
@@ -124,7 +124,7 @@ class GomaRestroApp:
         self.nb.add(self.tab_reports, text="📊 Z-Report & Sales")
         self.nb.add(self.tab_settings, text="⚙️ Settings & Staff")
 
-                self.build_floor_tab()
+        self.build_floor_tab()
         self.build_queues_tab()
         self.build_menu_tab()
         self.build_audit_tab()
@@ -139,6 +139,7 @@ class GomaRestroApp:
         win.grab_set()
         if blocking:
             win.protocol("WM_DELETE_WINDOW", self.root.destroy)
+        
 
         tk.Label(win, text="SAVVY SOFT TECHNOLOGIES", fg="#38bdf8", bg="#0f172a", font=("Segoe UI", 13, "bold")).pack(pady=(16, 2))
         tk.Label(win, text="Mukono - Seeta, Uganda  |  0770 960 837 / 0702 788 215", fg="#94a3b8", bg="#0f172a", font=("Segoe UI", 9)).pack()
