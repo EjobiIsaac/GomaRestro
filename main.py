@@ -130,7 +130,7 @@ class GomaRestroApp:
         self.build_audit_tab()
         self.build_reports_tab()
         self.build_settings_tab()
-        def show_activation_dialog(self, blocking=False):
+    def show_activation_dialog(self, blocking=False):
         win = tk.Toplevel(self.root)
         win.title("Savvy Soft Technologies — Software Activation")
         win.geometry("480x320")
