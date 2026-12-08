@@ -130,8 +130,7 @@ class GomaRestroApp:
         self.build_audit_tab()
         self.build_reports_tab()
         self.build_settings_tab()
-
-    def show_activation_dialog(self, blocking=False):
+        def show_activation_dialog(self, blocking=False):
         win = tk.Toplevel(self.root)
         win.title("Savvy Soft Technologies — Software Activation")
         win.geometry("480x320")
@@ -139,11 +138,10 @@ class GomaRestroApp:
         win.grab_set()
         if blocking:
             win.protocol("WM_DELETE_WINDOW", self.root.destroy)
-        
 
         tk.Label(win, text="SAVVY SOFT TECHNOLOGIES", fg="#38bdf8", bg="#0f172a", font=("Segoe UI", 13, "bold")).pack(pady=(16, 2))
         tk.Label(win, text="Mukono - Seeta, Uganda  |  0770 960 837 / 0702 788 215", fg="#94a3b8", bg="#0f172a", font=("Segoe UI", 9)).pack()
-        
+
         status_msg = self.lic_info.get("message", f"Status: {self.lic_info['status'].upper()} ({self.lic_info['days_left']} days remaining)")
         tk.Label(win, text=status_msg, fg="#fbbf24", bg="#0f172a", font=("Segoe UI", 10, "bold")).pack(pady=10)
 
@@ -173,21 +171,14 @@ class GomaRestroApp:
         tk.Button(win, text="✅ Activate License Key", bg="#16a34a", fg="white", font=("Segoe UI", 11, "bold"), command=do_activate).pack(pady=14, ipadx=16, ipady=4)
 
     def prompt_staff_login(self):
-        pin = simpledialog.askstring(
-            "Staff PIN Login",
-            "Enter your Staff PIN:\n(Default Demo: Admin 1234 | Manager 9999 | Cashier 2222 | Waiter 1111)",
-            show="*",
-            parent=self.root,
-        )
+        pin = simpledialog.askstring("Staff PIN Login", "Enter PIN (Demo: Admin 1234 | Manager 9999 | Cashier 2222 | Waiter 1111):", show="*", parent=self.root)
         if not pin:
             if not self.current_user:
                 self.root.destroy()
             return
-
         conn = get_db()
         user = conn.execute("SELECT * FROM users WHERE pin=? AND active=1", (pin.strip(),)).fetchone()
         conn.close()
-
         if user:
             self.current_user = dict(user)
             self.user_lbl.config(text=f"Staff: {self.current_user['name']} [{self.current_user['role']}]")
@@ -201,7 +192,7 @@ class GomaRestroApp:
     def verify_manager_pin(self, action_desc):
         if self.current_user and self.current_user["role"] in ("Admin", "Manager"):
             return self.current_user["name"]
-        pin = simpledialog.askstring("Manager Override Required", f"Manager/Admin PIN required to:\n{action_desc}", show="*", parent=self.root)
+        pin = simpledialog.askstring("Manager Override", f"Manager/Admin PIN required to:\n{action_desc}", show="*", parent=self.root)
         if not pin:
             return None
         conn = get_db()
@@ -216,11 +207,9 @@ class GomaRestroApp:
         bar = tk.Frame(self.tab_floor, bg="#f1f5f9")
         bar.pack(fill="x", padx=14, pady=10)
         tk.Label(bar, text="Tap a Table or VIP Booth to Open / Add to Tab", font=("Segoe UI", 12, "bold"), bg="#f1f5f9", fg="#0f172a").pack(side="left")
-
         self.hh_var = tk.IntVar(value=self.get_settings()["happy_hour_active"])
         tk.Checkbutton(bar, text="🍻 Happy Hour Active", variable=self.hh_var, bg="#fef3c7", fg="#92400e", font=("Segoe UI", 10, "bold"), padx=10, pady=4, command=self.toggle_happy_hour).pack(side="right", padx=6)
         tk.Button(bar, text="🔄 Refresh Floor", bg="#0f172a", fg="white", font=("Segoe UI", 9, "bold"), command=self.refresh_floor).pack(side="right", padx=6)
-
         self.floor_grid = tk.Frame(self.tab_floor, bg="#f1f5f9")
         self.floor_grid.pack(fill="both", expand=True, padx=14, pady=6)
 
@@ -249,15 +238,10 @@ class GomaRestroApp:
             bg_col = "#dc2626" if is_occ else "#16a34a"
             card = tk.Frame(self.floor_grid, bg=bg_col, padx=12, pady=12)
             card.grid(row=idx // 3, column=idx % 3, padx=10, pady=10, sticky="nsew")
-
             tk.Label(card, text=f"{t['name']}  ({t['zone']})", bg=bg_col, fg="white", font=("Segoe UI", 12, "bold")).pack(anchor="w")
-            info = (
-                f"OPEN TAB: {tab['tab_code']}  |  Guest: {tab['customer_name']}\nWaiter: {tab['waiter_name']}  |  Running Bill: UGX {int(tab['grand_total']):,}"
-                if is_occ
-                else f"FREE  |  Seats: {t['capacity']}\nReady for new guest or lounge tab"
-            )
+            info = f"OPEN TAB: {tab['tab_code']} | Guest: {tab['customer_name']}\nWaiter: {tab['waiter_name']} | Bill: UGX {int(tab['grand_total']):,}" if is_occ else f"FREE | Seats: {t['capacity']}\nReady for new guest"
             tk.Label(card, text=info, bg=bg_col, fg="#f8fafc", font=("Segoe UI", 9), justify="left").pack(anchor="w", pady=6)
-            tk.Button(card, text="➕ Manage Tab / Add Round / Settle" if is_occ else "➕ Open New Tab", bg="white", fg="#0f172a", font=("Segoe UI", 9, "bold"), relief="flat", padx=10, pady=4, command=lambda tbl=dict(t): self.open_tab_window(tbl)).pack(anchor="e")
+            tk.Button(card, text="➕ Manage Tab / Settle" if is_occ else "➕ Open New Tab", bg="white", fg="#0f172a", font=("Segoe UI", 9, "bold"), relief="flat", padx=10, pady=4, command=lambda tbl=dict(t): self.open_tab_window(tbl)).pack(anchor="e")
 
         for c in range(3):
             self.floor_grid.grid_columnconfigure(c, weight=1)
@@ -270,7 +254,7 @@ class GomaRestroApp:
         tab = conn.execute("SELECT * FROM tabs WHERE table_id=? AND status='OPEN'", (table_dict["id"],)).fetchone()
 
         if not tab:
-            guest = simpledialog.askstring("New Guest Tab", f"Guest / VIP Tab Name for {table_dict['name']} (Leave blank for Walk-in):", parent=self.root)
+            guest = simpledialog.askstring("New Guest Tab", f"Guest / VIP Name for {table_dict['name']} (Blank = Walk-in):", parent=self.root)
             if guest is None:
                 conn.close()
                 return
@@ -296,7 +280,6 @@ class GomaRestroApp:
         win.grab_set()
 
         pending_round = []
-
         left = tk.Frame(win, bg="#f8fafc", width=480)
         left.pack(side="left", fill="both", expand=True, padx=10, pady=10)
         tk.Label(left, text="1. Select Items for Next Round", font=("Segoe UI", 11, "bold"), bg="#f8fafc").pack(anchor="w")
@@ -332,7 +315,7 @@ class GomaRestroApp:
 
         note_frame = tk.Frame(left, bg="#f8fafc")
         note_frame.pack(fill="x", pady=6)
-        tk.Label(note_frame, text="Prep Note (e.g. No ice / Well done):", bg="#f8fafc", font=("Segoe UI", 9)).pack(side="left")
+        tk.Label(note_frame, text="Prep Note:", bg="#f8fafc", font=("Segoe UI", 9)).pack(side="left")
         note_entry = tk.Entry(note_frame, font=("Segoe UI", 9))
         note_entry.pack(side="left", fill="x", expand=True, padx=6)
 
@@ -347,34 +330,21 @@ class GomaRestroApp:
             c = get_db()
             m = dict(c.execute("SELECT * FROM menu WHERE id=?", (mid,)).fetchone())
             c.close()
-
             req = m["pour_ml"] if m["stock_mode"] == "ML" else 1
-            already_queued = sum(x["qty"] * req for x in pending_round if x["menu_id"] == mid)
-            if m["stock_qty"] < (already_queued + req):
-                messagebox.showerror("Insufficient Stock", f"Not enough stock remaining for {m['name']}!", parent=win)
+            if m["stock_qty"] < (sum(x["qty"] * req for x in pending_round if x["menu_id"] == mid) + req):
+                messagebox.showerror("Out of Stock", f"Not enough stock for {m['name']}!", parent=win)
                 return
-
             settings = self.get_settings()
-            price = m["price"]
-            if settings["happy_hour_active"] and m["routing"] == "BAR" and settings["happy_hour_discount"] > 0:
-                price = round(price * (1 - settings["happy_hour_discount"] / 100.0))
-
+            price = round(m["price"] * (1 - settings["happy_hour_discount"] / 100.0)) if (settings["happy_hour_active"] and m["routing"] == "BAR" and settings["happy_hour_discount"] > 0) else m["price"]
             note = note_entry.get().strip()
             note_entry.delete(0, "end")
-
-            for existing in pending_round:
-                if existing["menu_id"] == mid and existing["note"] == note:
-                    existing["qty"] += 1
+            for ex in pending_round:
+                if ex["menu_id"] == mid and ex["note"] == note:
+                    ex["qty"] += 1
                     break
             else:
-                pending_round.append({
-                    "menu_id": mid, "item_name": m["name"], "routing": m["routing"],
-                    "qty": 1, "unit_price": price, "note": note,
-                    "stock_mode": m["stock_mode"], "pour_ml": m["pour_ml"],
-                })
-
-            summary = ", ".join(f"{x['item_name']} x{x['qty']}" for x in pending_round)
-            round_lbl.config(text=f"New Round Queue: {summary}")
+                pending_round.append({"menu_id": mid, "item_name": m["name"], "routing": m["routing"], "qty": 1, "unit_price": price, "note": note, "stock_mode": m["stock_mode"], "pour_ml": m["pour_ml"]})
+            round_lbl.config(text="New Round Queue: " + ", ".join(f"{x['item_name']} x{x['qty']}" for x in pending_round))
 
         tk.Button(left, text="➕ Add Selected Item to Round", bg="#0284c7", fg="white", font=("Segoe UI", 10, "bold"), command=add_to_round).pack(fill="x", pady=4)
                 right = tk.Frame(win, bg="#ffffff", bd=1, relief="solid", width=500)
@@ -552,7 +522,6 @@ class GomaRestroApp:
     def build_queues_tab(self):
         paned = tk.Frame(self.tab_queues, bg="#f1f5f9")
         paned.pack(fill="both", expand=True, padx=12, pady=10)
-
         k_frame = tk.LabelFrame(paned, text="👨‍🍳 KITCHEN ORDER TICKETS (KOT)", font=("Segoe UI", 11, "bold"), bg="#ffffff")
         k_frame.pack(side="left", fill="both", expand=True, padx=6)
         self.kot_tree = ttk.Treeview(k_frame, columns=("ID", "Table", "Item", "Qty", "Note", "Time"), show="headings")
@@ -589,7 +558,7 @@ class GomaRestroApp:
             conn.commit()
             conn.close()
             self.refresh_queues()
-    def build_menu_tab(self):
+                def build_menu_tab(self):
         top = tk.Frame(self.tab_menu, bg="#f1f5f9")
         top.pack(fill="x", padx=12, pady=8)
         tk.Label(top, text="Menu, Bar Tot/Bottle Inventory & Routing", font=("Segoe UI", 12, "bold"), bg="#f1f5f9").pack(side="left")
@@ -725,7 +694,7 @@ class GomaRestroApp:
         conn.close()
         self.refresh_audit_tab()
         messagebox.showinfo("Audit Saved", "Shift bar count recorded.")
-                def build_reports_tab(self):
+        def build_reports_tab(self):
         self.z_summary_lbl = tk.Label(self.tab_reports, text="", font=("Consolas", 11, "bold"), bg="#0f172a", fg="#38bdf8", justify="left", padx=16, pady=12)
         self.z_summary_lbl.pack(fill="x", padx=12, pady=10)
         tk.Label(self.tab_reports, text="Security & Anti-Theft Audit Trail (Voids, Discounts, Shortages)", font=("Segoe UI", 10, "bold"), bg="#f1f5f9").pack(anchor="w", padx=12)
@@ -893,4 +862,3 @@ if __name__ == "__main__":
 
     root.protocol("WM_DELETE_WINDOW", on_exit)
     root.mainloop()
-            
