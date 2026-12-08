@@ -107,7 +107,7 @@ class GomaRestroApp:
         )
         self.user_lbl.pack(side="right", padx=12)
 
-                self.nb = ttk.Notebook(self.root)
+        self.nb = ttk.Notebook(self.root)
         self.nb.pack(fill="both", expand=True, padx=8, pady=8)
 
         self.tab_floor = tk.Frame(self.nb, bg="#f1f5f9")
